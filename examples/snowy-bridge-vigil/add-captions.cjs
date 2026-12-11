@@ -6,9 +6,8 @@ const lines=[
  [9.6,15.4,'灯火亮了，身旁的位置仍空着。'],
  [16.8,22,'雪一层层落下，等你的人还在。'],
  [23.2,29.5,'雪落满伞，我还替你留着半边。'],
- [30.5,33.6,'走到桥头，还是忍不住回望。'],
- [34.4,36.5,'雪还在落，你仍未归。'],
- [36.7,39.4,'丽江 · 黑龙潭　｜　象山脚下']
+ [30.5,35.6,'走到桥头，还是忍不住回望。'],
+ [36.4,39.2,'雪还在落，你仍未归。']
 ];
 const assTime=s=>{const cs=Math.round(s*100);return `${Math.floor(cs/360000)}:${String(Math.floor(cs/6000)%60).padStart(2,'0')}:${String(Math.floor(cs/100)%60).padStart(2,'0')}.${String(cs%100).padStart(2,'0')}`;};
 const srtTime=s=>{const ms=Math.round(s*1000);return `00:00:${String(Math.floor(ms/1000)).padStart(2,'0')},${String(ms%1000).padStart(3,'0')}`;};

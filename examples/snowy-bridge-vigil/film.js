@@ -84,19 +84,13 @@ const roofSnow=[];scene.traverse(o=>{if(o.isMesh&&o.name==='curved-roof')roofSno
 const roofSnowMat=fm(0xe3e7df,{transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
 roofSnow.forEach(o=>{const m=new THREE.Mesh(o.geometry,roofSnowMat);m.position.y=.065;m.scale.set(1.006,1,1.006);o.add(m);});
 const settledSnowMat=fm(0xe2eaf2,{transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false});
-// Restore the full Xiangshan ridge canopy for the location-revealing final wide shot.
-if(!scene.getObjectByName('xiangshan-forest-canopy'))buildHillForest();
-const venueForest=scene.getObjectByName('xiangshan-forest-canopy');
 // Copy only the upper triangles of the actual instanced crowns, preserving their positions.
 const crowns=scene.getObjectByName('shore-vegetation').children.find(o=>o.isInstancedMesh&&o.count>parkStats.trees);
-let venueForestSnow;
-for(const crownMesh of [crowns,venueForest]){
-const crownSource=crownMesh.geometry.index?crownMesh.geometry.toNonIndexed():crownMesh.geometry;
+const crownSource=crowns.geometry.index?crowns.geometry.toNonIndexed():crowns.geometry;
 const crownPositions=crownSource.attributes.position,caps=[];
 for(let n=0;n<crownPositions.count;n+=3){const y=(crownPositions.getY(n)+crownPositions.getY(n+1)+crownPositions.getY(n+2))/3;if(y<.05)continue;for(let j=0;j<3;j++)caps.push(crownPositions.getX(n+j)*1.035,crownPositions.getY(n+j)*1.035+.035,crownPositions.getZ(n+j)*1.035);}
 const capGeometry=new THREE.BufferGeometry();capGeometry.setAttribute('position',new THREE.Float32BufferAttribute(caps,3));capGeometry.computeVertexNormals();
-const crownSnow=new THREE.InstancedMesh(capGeometry,settledSnowMat,crownMesh.count);crownSnow.instanceMatrix.copy(crownMesh.instanceMatrix);crownSnow.name='snow-on-'+crownMesh.name;scene.add(crownSnow);if(crownMesh===venueForest)venueForestSnow=crownSnow;
-}
+const crownSnow=new THREE.InstancedMesh(capGeometry,settledSnowMat,crowns.count);crownSnow.instanceMatrix.copy(crowns.instanceMatrix);crownSnow.name='snow-on-tree-crowns';scene.add(crownSnow);
 // The background buildings were batched in the sandbox: reconstruct their roof-only caps.
 const buildingSnow=new THREE.Group();buildingSnow.name='snow-on-background-roofs';scene.add(buildingSnow);
 for(const {f,points} of buildingFootprints){const nearPark=points.some(p=>polygonContains(p.x,p.z,parkBoundary));if(!nearPark&&points[0].z<500)continue;const bounds=new THREE.Box3().setFromPoints(points),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());if(size.x>70||size.z>70)continue;const g=new THREE.Group();g.position.copy(center);g.position.y=Math.max(...points.map(p=>hillHeight(p.x,p.z)))+.085;buildingSnow.add(g);const h=f.tags.name==='五凤楼'?9:4;addCurvedRoof(g,size.x+1.45,size.z+1.45,h,1.5,settledSnowMat);if(h===9)addCurvedRoof(g,size.x*.78,size.z*.78,h+2.3,1.7,settledSnowMat);g.children.filter(o=>o.isLineSegments).forEach(o=>g.remove(o));}
@@ -144,14 +138,13 @@ const filmShots=[
   {start:6,end:9,cam:[5.7,7.6,4.2],to:[6.6,7.9,4.6],target:[-.5,6.05,-.45]},
   {start:9,end:16,cam:[4.5,7.0,2.9],to:[3.9,6.9,2.6],target:[0,6.05,-.45]},
   {start:16,end:30,cam:[4.2,7.2,3.65],to:[3.05,7.05,2.85],target:[0,6.2,-.45]},
-  {start:30,end:34,cam:[-6,8.2,8],to:[-12,9.3,11],target:[-5,5.5,-.5]},
-  {start:34,end:40,cam:[2,6.8,5],to:[28,17,50],target:[-4,4.7,-6]}
+  {start:30,end:36,cam:[-6,8.2,8],to:[-12,9.3,11],target:[-5,5.5,-.5]},
+  {start:36,end:40,cam:[2,6.8,5],to:[28,17,50],target:[-4,4.7,-6]}
 ];
 function renderFilm(t){
   t=THREE.MathUtils.clamp(t,0,39.999);const i=filmShots.findIndex(s=>t>=s.start&&t<s.end),shot=filmShots[Math.max(0,i)],u=ease((t-shot.start)/(shot.end-shot.start));
   const snow=t>=16;theme(t<3?'memory':t>=9?'night':t>=6?'wind':'day',snow);
-  girl.root.visible=t<34;lover.group.visible=t<3;stranger.group.visible=t>=4&&t<5.9||t>=11&&t<14.2;
-  venueForest.visible=i===6;venueForestSnow.visible=i===6;
+  girl.root.visible=t<36;lover.group.visible=t<3;stranger.group.visible=t>=4&&t<5.9||t>=11&&t<14.2;
   let x=0,z=-.55,angle=Math.PI/2,walk=0,wind=0,hope=0,sad=0;
   if(t<3){x=-.38;z=.1;angle=Math.PI/2-.35;girlPose(t,0,.12,0,0);fpose(lover.group,.42,-.4,-Math.PI/2+.3);lover.leftArm.rotation.x=-.5;lover.leftArm.rotation.z=.5;girl.left.pivot.rotation.x=-.7;girl.left.pivot.rotation.z=-.4;girl.left.elbow.rotation.x=-.9;girl.umbrella.position.x=.39;girl.umbrella.position.z=.13;}
   else if(t<6){const q=(t-3)*2;x=-1.8*(1-ease(q/1.8));walk=q<1.8?.6:0;hope=ease((q-2)/.7)*(1-ease((q-3.6)/.8));x+=.3*hope;sad=ease((q-4.4)/.9);girlPose(t,walk,.06,hope,sad);girl.umbrella.scale.set(.12,1,.12);girl.umbrella.position.set(.27,1.4,.12);}
@@ -169,12 +162,10 @@ function renderFilm(t){
   const positions=snowGeo.attributes.position;for(let n=0;n<snowCount;n++){const b=snowBase[n];positions.setXYZ(n,((b.x+snowTime*1.2+Math.sin(snowTime*.8)*.8+25)%50)-25,5+((b.y-snowTime*b.s*1.6)%20+20)%20,b.z+Math.sin(snowTime*.7+n)*.35);}positions.needsUpdate=true;
   footprints.forEach((m,n)=>m.material.opacity=t>=30&&n*.43<-x?.43:0);
   const from=new THREE.Vector3(...shot.cam),to=new THREE.Vector3(...shot.to),eye=from.lerp(to,u);camera.position.copy(fworld(eye.x,eye.y,eye.z));
-  const target=new THREE.Vector3(...shot.target);if(i===5){target.x=x;target.y=filmBridge.userData.deckY(x)+.85;camera.position.copy(fworld(x+9,filmBridge.userData.deckY(x)+4.2,9+ease((t-30)/6)*3));}camera.lookAt(fworld(target.x,target.y,target.z));
-  if(i===6){camera.position.set(mix(-790,-880,u),mix(430,480,u),mix(380,400,u));camera.lookAt(170,80,-280);scene.fog.near=1400;scene.fog.far=9500;hemi.intensity=.38;moon.intensity=.55;}
-  camera.updateMatrixWorld();
+  const target=new THREE.Vector3(...shot.target);if(i===5){target.x=x;target.y=filmBridge.userData.deckY(x)+.85;camera.position.copy(fworld(x+9,filmBridge.userData.deckY(x)+4.2,9+u*3));}camera.lookAt(fworld(target.x,target.y,target.z));camera.updateMatrixWorld();
   fill.position.copy(camera.position).add(new THREE.Vector3(0,4,0));
   const nearPositions=nearSnowGeo.attributes.position;for(let n=0;n<nearSnowCount;n++){const b=nearSnowBase[n],v=new THREE.Vector3((b.x-.5)*7+Math.sin(t*.8+n)*.25,((b.y*5-snowTime*b.speed)%5+5)%5-2.5,-2-b.z*5);v.applyQuaternion(camera.quaternion).add(camera.position);nearPositions.setXYZ(n,v.x,v.y,v.z);}nearPositions.needsUpdate=true;
-  let fade=1-ease(t/.8);for(const cut of [3,6,9,16,30,34])fade=Math.max(fade,(1-Math.min(1,Math.abs(t-cut)/.22))*.78);fade=Math.max(fade,ease((t-39.15)/.85));document.getElementById('shade').style.opacity=String(fade);
+  let fade=1-ease(t/.8);for(const cut of [3,6,9,16,30,36])fade=Math.max(fade,(1-Math.min(1,Math.abs(t-cut)/.22))*.78);fade=Math.max(fade,ease((t-39.15)/.85));document.getElementById('shade').style.opacity=String(fade);
   renderer.render(scene,camera);
 }
 window.renderFilm=renderFilm;
