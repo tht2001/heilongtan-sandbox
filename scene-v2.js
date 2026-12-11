@@ -4,6 +4,8 @@
 'use strict';
 THREE.ColorManagement.legacyMode = false;
 const data = window.parkMapData;
+const compactScreen=()=>window.matchMedia('(max-width:700px), (max-height:480px) and (max-width:950px)').matches;
+const mobileRendering=compactScreen()||window.matchMedia('(pointer:coarse)').matches;
 const parkLayout = {
   pavilion: { baseTop: 0.72, baseBottom: -0.1 },
   water: { surfaceY: 0.08, reflectionStrength: 0.65, rippleStrength: 0.00065, rippleSpeed: 0.45 },
@@ -14,14 +16,15 @@ scene.background = new THREE.Color(0xb9ced2);
 scene.fog = new THREE.Fog(0xb9ced2, 1100, 36000);
 const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 2, 70000);
 let renderer;
-try{renderer=new THREE.WebGLRenderer({antialias:true});}
+try{renderer=new THREE.WebGLRenderer({antialias:!mobileRendering});}
 catch(error){const el=document.getElementById('error');el.style.display='grid';el.textContent='三维画布暂时无法启动，请关闭其他大型三维页面后重新打开。';throw error;}
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));renderer.setSize(innerWidth, innerHeight);renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.setPixelRatio(Math.min(devicePixelRatio,mobileRendering?1.25:1.6));renderer.setSize(innerWidth, innerHeight);renderer.outputEncoding=THREE.sRGBEncoding;
 document.body.prepend(renderer.domElement);
 renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();const el=document.getElementById('error');el.style.display='grid';el.textContent='三维画布正在恢复，请稍候。';});
 renderer.domElement.addEventListener('webglcontextrestored',()=>{document.getElementById('error').style.display='none';document.getElementById('error').textContent='';});
 const controls = new THREE.OrbitControls(camera, renderer.domElement);
-controls.enableDamping=true;controls.dampingFactor=.065;controls.minDistance=5;controls.maxDistance=2400;controls.maxPolarAngle=Math.PI/2-.015;
+controls.enableDamping=true;controls.dampingFactor=.065;controls.minDistance=5;controls.maxDistance=3800;controls.maxPolarAngle=Math.PI/2-.015;
+controls.touches.ONE=THREE.TOUCH.ROTATE;controls.touches.TWO=THREE.TOUCH.DOLLY_PAN;
 const hemi=new THREE.HemisphereLight(0xe1edf0,0x65704c,1.0);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff0d3,1.1);sun.position.set(-250,500,150);scene.add(sun);
 const warmLights=[], waterMeshes=[], labels=[], walkers=[], birds=[], flowParticles=[];
@@ -91,7 +94,8 @@ function buildWater(){
       vertexShader:'uniform mat4 textureMatrix;varying vec4 refUv;varying vec3 wp;void main(){refUv=textureMatrix*vec4(position,1.);wp=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader:'uniform sampler2D tDiffuse;uniform vec3 color;uniform float time,strength,ripple,speed;varying vec4 refUv;varying vec3 wp;void main(){float phase=time*speed;vec2 d=vec2(sin(wp.z*.38-phase)+.3*sin(wp.x*.7+phase),cos(wp.x*.4+wp.z*.3-phase))*ripple;vec2 uv=refUv.xy/refUv.w+d;vec3 ref=texture2D(tDiffuse,clamp(uv,vec2(.001),vec2(.999))).rgb;float f=pow(1.-clamp(normalize(cameraPosition-wp).y,0.,1.),3.);vec3 c=mix(color,ref,strength*(.55+.45*f));float wave=pow(max(0.,sin(wp.z*2.-phase*2.+sin(wp.x*.4))),36.);c+=vec3(.012,.018,.017)*wave;gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}'};
     // Reflector以自身局部+Z作为镜面法线；用XY几何并旋转对象，不能只旋转顶点。
-    reflector=new THREE.Reflector(geometry.clone().rotateX(Math.PI/2),{textureWidth:768,textureHeight:768,clipBias:.003,multisample:0,shader});reflector.rotation.x=-Math.PI/2;reflector.position.y=.085;reflector.name='water-reflection';scene.add(reflector);plain.visible=false;
+    const reflectionSize=mobileRendering?512:768;
+    reflector=new THREE.Reflector(geometry.clone().rotateX(Math.PI/2),{textureWidth:reflectionSize,textureHeight:reflectionSize,clipBias:.003,multisample:0,shader});reflector.rotation.x=-Math.PI/2;reflector.position.y=.085;reflector.name='water-reflection';scene.add(reflector);reflector.visible=!mobileRendering;plain.visible=mobileRendering;
   }
   otherWater.forEach(p=>{const m=addPolygon(p,.07,material(0x477f79,{roughness:.3,metalness:.1}));waterMeshes.push(m);});
   const river=coords(feature('995096376'));ribbon(river,6.5,.07,material(0x477f79,{roughness:.3})).name='yuhe-outflow';
@@ -251,7 +255,20 @@ const viewStations=[
   {name:'全园俯瞰',caption:'狭长水域、岛岸与步道 · 社区地图坐标参考',position:[520,780,650],target:[-40,0,-210]},
   {name:'象山侧影',caption:'依照片提炼长背、鞍部与前峰 · 尚待实景细化',position:[-850,195,-110],target:[260,110,-270]}
 ];
-function goView(index,smooth=true){tourIndex=(index+viewStations.length)%viewStations.length;const station=viewStations[tourIndex];document.getElementById('station-name').textContent=station.name;document.getElementById('station-caption').textContent=station.caption;document.querySelectorAll('.view-list button').forEach((b,i)=>b.classList.toggle('active',i===tourIndex));if(smooth){viewTransition={from:camera.position.clone(),targetFrom:controls.target.clone(),to:new THREE.Vector3(...station.position),targetTo:new THREE.Vector3(...station.target),elapsed:0,duration:3.2};}else{camera.position.fromArray(station.position);controls.target.fromArray(station.target);controls.update();}tourWait=0;updateTourText();}
+function stationPose(station){
+  const target=new THREE.Vector3(...station.target),position=new THREE.Vector3(...station.position);
+  // 竖屏横向视野更窄，按宽高比退后，保持楼桥或山体的完整构图。
+  const fit=compactScreen()?THREE.MathUtils.clamp(1.05/camera.aspect,1,2.5):1;
+  position.sub(target).multiplyScalar(fit).add(target);
+  if(compactScreen()&&camera.aspect<1&&viewStations.indexOf(station)<3){
+    // 竖屏退出近景时也抬高机位，避免退到前景树冠或屋顶后面。
+    const horizontal=Math.hypot(position.x-target.x,position.z-target.z);
+    position.y=Math.max(position.y,target.y+horizontal*.32);
+  }
+  return{target,position};
+}
+function closeMenu(){document.body.classList.remove('menu-open');document.getElementById('menu-toggle').setAttribute('aria-expanded','false');}
+function goView(index,smooth=true){tourIndex=(index+viewStations.length)%viewStations.length;const station=viewStations[tourIndex],pose=stationPose(station);document.getElementById('station-name').textContent=station.name;document.getElementById('station-caption').textContent=station.caption;document.querySelectorAll('.view-list button').forEach((b,i)=>b.classList.toggle('active',i===tourIndex));if(smooth){viewTransition={from:camera.position.clone(),targetFrom:controls.target.clone(),to:pose.position,targetTo:pose.target,elapsed:0,duration:3.2};}else{viewTransition=null;camera.position.copy(pose.position);controls.target.copy(pose.target);controls.update();}tourWait=0;closeMenu();updateTourText();}
 function updateTourText(){document.getElementById('tour-status').textContent=tourRunning?(tourIndex+1)+' / '+viewStations.length+' · '+viewStations[tourIndex].name:'循水游园';document.getElementById('tour-detail').textContent=tourRunning?(tourPaused?'已暂停，可手动观察':'镜头缓行 · 到站停留6秒'):'七处机位 · 镜头缓行与停留';document.getElementById('tour-toggle').textContent=tourRunning?(tourPaused?'继续游览':'暂停游览'):'开始游览';}
 function stopTour(){tourRunning=false;tourPaused=false;viewTransition=null;updateTourText();}
 function bindTour(){viewStations.forEach((v,i)=>{const b=document.createElement('button');b.innerHTML='<span>0'+(i+1)+'</span>'+v.name;b.addEventListener('click',()=>{stopTour();goView(i);});document.getElementById('view-list').append(b);});
@@ -269,13 +286,19 @@ function bindLabels(pavilion,bridge){
 }
 function buildMinimap(){const svg=document.getElementById('minimap');for(const points of [mainOuter,...otherWater]){const p=document.createElementNS(svgNS,'polygon');p.setAttribute('points',points.map(v=>v.x+','+v.z).join(' '));p.setAttribute('fill','#6d9d91');svg.append(p);}for(const points of mainHoles){const p=document.createElementNS(svgNS,'polygon');p.setAttribute('points',points.map(v=>v.x+','+v.z).join(' '));p.setAttribute('fill','#314b3d');svg.append(p);}for(const w of roadWays){const p=document.createElementNS(svgNS,'polyline');p.setAttribute('points',w.points.map(v=>v.x+','+v.z).join(' '));p.setAttribute('fill','none');p.setAttribute('stroke','#d0c5a0');p.setAttribute('stroke-width','1.6');svg.append(p);}const river=document.createElementNS(svgNS,'polyline');river.setAttribute('points',outflowRoute.points.map(v=>v.x+','+v.z).join(' '));river.setAttribute('stroke','#7db6a7');river.setAttribute('stroke-width','6');river.setAttribute('fill','none');svg.append(river);const dot=document.createElementNS(svgNS,'circle');dot.id='map-camera';dot.setAttribute('r','8');dot.setAttribute('fill','#efd49b');svg.append(dot);}
 function bindUI(){
+  document.getElementById('menu-toggle').onclick=e=>{const open=document.body.classList.toggle('menu-open');e.currentTarget.setAttribute('aria-expanded',String(open));document.body.classList.remove('map-open');document.getElementById('map-toggle').setAttribute('aria-expanded','false');document.getElementById('music-panel').hidden=true;};
+  document.getElementById('menu-close').onclick=closeMenu;
+  document.getElementById('map-toggle').onclick=e=>{const open=document.body.classList.toggle('map-open');e.currentTarget.setAttribute('aria-expanded',String(open));closeMenu();document.getElementById('music-panel').hidden=true;};
   document.getElementById('labels-toggle').onchange=e=>{document.getElementById('labels').hidden=!e.target.checked;};
   document.getElementById('walkers-toggle').onchange=e=>{pausedWalkers=!e.target.checked;};document.getElementById('birds-toggle').onchange=e=>{pausedBirds=!e.target.checked;};document.getElementById('flow-toggle').onchange=e=>{flowVisible=e.target.checked;};
-  document.getElementById('reflection-toggle').onclick=e=>{if(!reflector)return;reflector.visible=!reflector.visible;waterMeshes[0].visible=!reflector.visible;e.target.textContent=reflector.visible?'关闭倒影':'开启倒影';};
+  const reflectionToggle=document.getElementById('reflection-toggle');reflectionToggle.textContent=reflector?(reflector.visible?'关闭倒影':'开启倒影'):'倒影不可用';reflectionToggle.disabled=!reflector;
+  reflectionToggle.onclick=e=>{if(!reflector)return;reflector.visible=!reflector.visible;waterMeshes[0].visible=!reflector.visible;e.target.textContent=reflector.visible?'关闭倒影':'开启倒影';};
   document.getElementById('day-night-toggle').onclick=e=>{nightMode=!nightMode;document.body.classList.toggle('night',nightMode);e.target.textContent=nightMode?'切换白天':'切换夜晚';dayTransition={elapsed:0,background:scene.background.clone(),hemi:hemi.intensity,sun:sun.intensity,warm:warmLights[0].intensity,water:waterMeshes[0].material.color.clone()};};
-  document.getElementById('pure-toggle').onclick=e=>{const hidden=!document.querySelector('.panel').hidden;for(const selector of ['.panel','.masthead','.map','.status','.credits','.tour'])document.querySelector(selector).hidden=hidden;e.target.textContent=hidden?'显示界面':'纯场景';};
-  document.getElementById('music-open').onclick=()=>{document.getElementById('music-panel').hidden=!document.getElementById('music-panel').hidden;};document.getElementById('music-toggle').onclick=toggleMusic;document.getElementById('music-close').onclick=()=>{stopMusic();document.getElementById('music-panel').hidden=true;};document.getElementById('music-volume').oninput=e=>{if(musicGain)musicGain.gain.setTargetAtTime(Number(e.target.value)*.13,audioContext.currentTime,.15);};
-  window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+  document.getElementById('pure-toggle').onclick=e=>{const pure=document.body.classList.toggle('pure-scene');closeMenu();e.target.textContent=pure?'显示界面':'纯场景';};
+  document.getElementById('music-open').onclick=()=>{closeMenu();document.body.classList.remove('map-open');document.getElementById('map-toggle').setAttribute('aria-expanded','false');document.getElementById('music-panel').hidden=!document.getElementById('music-panel').hidden;};document.getElementById('music-toggle').onclick=toggleMusic;document.getElementById('music-close').onclick=()=>{stopMusic();document.getElementById('music-panel').hidden=true;};document.getElementById('music-volume').oninput=e=>{if(musicGain)musicGain.gain.setTargetAtTime(Number(e.target.value)*.13,audioContext.currentTime,.15);};
+  let lastWidth=innerWidth;
+  window.addEventListener('resize',()=>{const width=innerWidth,height=innerHeight;camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setSize(width,height);if(Math.abs(width-lastWidth)>40)goView(tourIndex,false);lastWidth=width;});
+  if(mobileRendering)document.getElementById('station-caption').textContent='单指旋转 · 双指缩放、平移 · 顶部打开导览';
 }
 function musicPhrase(){if(!musicPlaying||audioContext.state!=='running')return;const pentatonic=[220,261.63,293.66,349.23,392,440,523.25,587.33],pattern=[0,2,4,3,2,1,2,4,5,4,2,1];const now=audioContext.currentTime;for(let i=0;i<4;i++){const oscillator=audioContext.createOscillator(),gain=audioContext.createGain(),t=now+i*1.2;oscillator.type='sine';oscillator.frequency.value=pentatonic[pattern[(musicStep+i)%pattern.length]];gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.3,t+.18);gain.gain.exponentialRampToValueAtTime(.001,t+3.8);oscillator.connect(gain);gain.connect(musicGain);oscillator.start(t);oscillator.stop(t+4);}musicStep+=4;}
 async function toggleMusic(){try{if(musicPlaying){stopMusic();return;}if(!audioContext){audioContext=new(window.AudioContext||window.webkitAudioContext)();musicGain=audioContext.createGain();musicGain.connect(audioContext.destination);}await audioContext.resume();musicGain.gain.setValueAtTime(Number(document.getElementById('music-volume').value)*.13,audioContext.currentTime);musicPlaying=true;musicPhrase();musicTimer=setInterval(musicPhrase,4800);document.getElementById('music-toggle').textContent='暂停';}catch(e){document.querySelector('.music p').textContent='音乐暂不可用，请重试';}}
@@ -287,7 +310,26 @@ function updateActivities(dt){waterSeconds+=dt;if(!pausedWalkers)walkerTime+=dt;
   flowParticles.forEach(p=>{const sample=routePoint(outflowRoute,(p.offset+waterSeconds*1.8)%outflowRoute.length);p.mesh.position.copy(sample.point).setY(.12);p.mesh.rotation.y=Math.atan2(sample.tangent.x,sample.tangent.z);p.mesh.visible=flowVisible;});if(reflector)reflector.material.uniforms.time.value=waterSeconds;
 }
 function updateView(dt){if(viewTransition&&!(tourRunning&&tourPaused)){const v=viewTransition;v.elapsed+=dt;const t=THREE.MathUtils.smoothstep(v.elapsed/v.duration,0,1);camera.position.copy(v.from).lerp(v.to,t);controls.target.copy(v.targetFrom).lerp(v.targetTo,t);if(v.elapsed>=v.duration)viewTransition=null;}else if(tourRunning&&!tourPaused){tourWait+=dt;if(tourWait>=6)goView(tourIndex+1);}}
-function updateLabels(){camera.updateMatrixWorld();labels.forEach(l=>{l.object.updateWorldMatrix(true,false);l.projected.copy(l.anchor);l.object.localToWorld(l.projected);l.projected.project(camera);const p=l.projected,x=(p.x+1)*innerWidth/2,y=(1-p.y)*innerHeight/2;l.button.hidden=p.z>1||p.z< -1||x<50||x>innerWidth-65||y<30||y>innerHeight-60;l.button.style.left=x+'px';l.button.style.top=y+'px';});const dot=document.getElementById('map-camera');dot.setAttribute('cx',controls.target.x);dot.setAttribute('cy',controls.target.z);}
+function updateLabels(){
+  camera.updateMatrixWorld();const placed=[];
+  const blockers=[...document.querySelectorAll('.masthead,.toolbar,.tour,.panel,.map,.music,.card')].filter(e=>e.getClientRects().length).map(e=>e.getBoundingClientRect());
+  labels.forEach(l=>{
+    l.object.updateWorldMatrix(true,false);l.projected.copy(l.anchor);l.object.localToWorld(l.projected);l.projected.project(camera);
+    const p=l.projected,anchorX=(p.x+1)*innerWidth/2,anchorY=(1-p.y)*innerHeight/2;
+    l.button.hidden=p.z>1||p.z< -1||Math.abs(p.x)>1||Math.abs(p.y)>1;
+    if(l.button.hidden)return;
+    const width=l.button.offsetWidth,height=l.button.offsetHeight,x=THREE.MathUtils.clamp(anchorX,width/2+8,innerWidth-width/2-8);
+    let y=anchorY,box;
+    for(let attempt=0;attempt<12;attempt++){
+      box={left:x-width/2-4,right:x+width/2+4,top:y-height-4,bottom:y+4};
+      const hit=[...placed,...blockers].some(b=>box.left<b.right&&box.right>b.left&&box.top<b.bottom&&box.bottom>b.top);
+      if(!hit)break;y-=height+8;
+    }
+    l.button.hidden=y-height<8||y>innerHeight-8;
+    if(!l.button.hidden){l.button.style.left=x+'px';l.button.style.top=y+'px';placed.push(box);}
+  });
+  const dot=document.getElementById('map-camera');dot.setAttribute('cx',controls.target.x);dot.setAttribute('cy',controls.target.z);
+}
 function animate(now){requestAnimationFrame(animate);const dt=lastTime===null?0:Math.min(.1,Math.max(0,(now-lastTime)/1000));lastTime=now;updateActivities(dt);updateDay(dt);updateView(dt);controls.update();updateLabels();renderer.render(scene,camera);}
 try{buildGround();buildWater();const pavilion=buildPavilion(),bridge=buildFiveArchBridge();buildPaths();buildOtherBuildings();batchMapBuildings();buildTreesAndFlowers();buildHillForest();buildMountains();buildWalkers();buildBirds();buildFlow();bindTour();bindLabels(pavilion,bridge);buildMinimap();bindUI();animate(performance.now());}
 catch(error){console.error(error);const el=document.getElementById('error');el.style.display='grid';el.textContent='场景未能启动：'+error.message+'。请检查依赖脚本与地图文件。';}
