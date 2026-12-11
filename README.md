@@ -2,6 +2,8 @@
 
 基于 Three.js 的静态数字沙盘，以丽江黑龙潭为主题，呈现潭水、得月楼、五孔桥、象山及玉龙雪山远景。
 
+在线演示：[https://heilongtan-sandbox.vercel.app/](https://heilongtan-sandbox.vercel.app/)。Vercel 项目已连接本仓库，生产分支为 `main`。
+
 ## 功能
 
 - 旋转、缩放、平移与七个预设机位。
