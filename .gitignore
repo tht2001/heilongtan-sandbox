@@ -1,0 +1,12 @@
+# 只发布运行文件与公开数据说明；本地学习记录、备份、截图不进入仓库。
+/*
+!/.gitignore
+!/index.html
+!/scene-v2.js
+!/model-helpers.js
+!/map-data.js
+!/README.md
+!/SOURCES.md
+!/data/
+/data/*
+!/data/osm-20261211.xml
