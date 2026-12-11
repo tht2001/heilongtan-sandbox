@@ -84,12 +84,12 @@
       const dark=material(0x333f3c,{side:THREE.DoubleSide}), cream=material(0xe2d7bd);
       // 下层开放廊柱、上层楼身，均为父组局部坐标。
       for(const x of [-1.28,1.28]) for(const z of [-1.15,0,1.15]) {
-        const column=new THREE.Mesh(new THREE.CylinderGeometry(0.065,0.085,2.08,10),red);
-        column.position.set(x,floor+1.04,z); group.add(column);
+        const column=new THREE.Mesh(new THREE.CylinderGeometry(0.065,0.085,2.28,10),red);
+        column.position.set(x,floor+1.14,z); group.add(column);
         block(group,0.18,0.12,0.18,x,floor+0.06,z,cream);
       }
-      block(group,1.45,1.7,1.5,0,floor+0.85,0,jade);
-      const tiers=[{w:4.15,d:3.85,y:floor+2.05,h:0.78},{w:3.05,d:2.85,y:floor+3.65,h:0.75},{w:2.18,d:2.05,y:floor+5.05,h:0.82}];
+      block(group,1.45,1.9,1.5,0,floor+0.95,0,jade);
+      const tiers=[{w:4.15,d:3.85,y:floor+2.25,h:0.78},{w:3.05,d:2.85,y:floor+4.55,h:0.75},{w:2.18,d:2.05,y:floor+6.75,h:0.82}];
       tiers.forEach((tier,index)=>{
         if(index>0) {
           const bottom=tiers[index-1].y+0.58, top=tier.y;
@@ -117,7 +117,7 @@
       // 圆形窗饰是照片中的显著细节，不使用外部贴图。
       for(const z of [-0.765,0.765]) {
         const disc=new THREE.Mesh(new THREE.CircleGeometry(0.36,32),cream);
-        disc.position.set(0,floor+1.12,z); if(z<0) disc.rotation.y=Math.PI;
+        disc.position.set(0,floor+1.22,z); if(z<0) disc.rotation.y=Math.PI;
         group.add(disc);
       }
       const canvas=document.createElement('canvas'); canvas.width=512; canvas.height=160;
@@ -126,5 +126,5 @@
       context.fillStyle='#ead8a0';context.font='bold 98px serif';context.textAlign='center';context.textBaseline='middle';context.fillText('得月楼',256,86);
       const texture=new THREE.CanvasTexture(canvas);texture.encoding=THREE.sRGBEncoding;
       const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.05,0.33),new THREE.MeshBasicMaterial({map:texture}));
-      sign.position.set(0,floor+1.82,1.25); group.add(sign);
+      sign.position.set(0,floor+2.02,1.25); group.add(sign);
     }

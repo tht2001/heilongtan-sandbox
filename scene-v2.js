@@ -131,10 +131,10 @@ const pavilionPolygon=coords(feature('129476847'));
 const pavilionCenter=new THREE.Vector3();pavilionPolygon.slice(0,-1).forEach(p=>pavilionCenter.add(p));pavilionCenter.divideScalar(pavilionPolygon.length-1);
 function buildPavilion(){
   const group=new THREE.Group();group.name='deyue-pavilion';group.position.copy(pavilionCenter);group.position.y=-.1;group.scale.set(3.8,1.75,3.8);
-  // 下层屋檐宽约15.8，楼高约11.8；按照片高宽关系估计，不写成实测。
+  // 下层屋檐宽约15.8，含台基楼高约15.6；按照片高宽关系估计，不写成实测。
   group.rotation.y=-.59;scene.add(group);block(group,3.4,.82,3.2,0,.41,0,material(0xafa58d));addPavilionArchitecture();
   const c=coords(feature('129476739'));ribbon(c,2.3,1.25,material(0xc1bba6));for(const side of [-1,1]){const offset=new THREE.Vector3(c[1].z-c[0].z,0,c[0].x-c[1].x).normalize().multiplyScalar(side);const railPts=c.map(p=>p.clone().add(offset).setY(2.15));line(railPts,0xd6d1bb,.07);for(let i=0;i<=9;i++){const p=c[0].clone().lerp(c[1],i/9).add(offset);block(scene,.16,.9,.16,p.x,1.7,p.z,material(0xd6d1bb));}}
-  [[-1,1.5,1.3],[1,1.5,1.3],[0,3.3,1.05],[0,4.7,.8]].forEach(p=>{const l=new THREE.PointLight(0xffbd70,0,25,1.7);l.position.fromArray(p);group.add(l);warmLights.push(l);});
+  [[-1,1.5,1.3],[1,1.5,1.3],[0,4.1,1.05],[0,6.2,.8]].forEach(p=>{const l=new THREE.PointLight(0xffbd70,0,25,1.7);l.position.fromArray(p);group.add(l);warmLights.push(l);});
   return group;
 }
 function buildPaths(){const mat=material(0xb5aa8b,{side:THREE.DoubleSide});roadWays.forEach(w=>{const points=[];for(let i=1;i<w.points.length;i++){const a=w.points[i-1],b=w.points[i],steps=Math.max(1,Math.ceil(a.distanceTo(b)/3));for(let j=0;j<steps;j++)points.push(a.clone().lerp(b,j/steps));}points.push(w.points[w.points.length-1]);ribbon(points,parkLayout.pathWidth,null,mat);parkStats.pathCount++;});
@@ -279,7 +279,9 @@ function bindTour(){viewStations.forEach((v,i)=>{const b=document.createElement(
 }
 function addLabel(name,object,local,description,note,station){const button=document.createElement('button');button.className='label';button.type='button';button.textContent=name;button.setAttribute('aria-label','查看'+name+'简介');document.getElementById('labels').append(button);const entry={name,object,anchor:local,description,note,station,button,projected:new THREE.Vector3()};labels.push(entry);button.onclick=()=>{selectedLabel=entry;document.getElementById('info-title').textContent=name;document.getElementById('info-text').textContent=description;document.getElementById('info-note').textContent=note;document.getElementById('info-card').hidden=false;};return entry;}
 function bindLabels(pavilion,bridge){
-  addLabel('得月楼',pavilion,new THREE.Vector3(0,7.0,0),'三重屋檐逐层收小，楼阁临水而立。与五孔桥、潭水和远处玉龙雪山共同构成黑龙潭的代表性景观。','平面位置参考OSM得月楼轮廓；楼高和屋檐比例按实拍估计。',1);
+  const pavilionTop=new THREE.Box3().setFromObject(pavilion).max.y;
+  const pavilionAnchor=pavilion.worldToLocal(new THREE.Vector3(pavilion.position.x,pavilionTop+0.8,pavilion.position.z));
+  addLabel('得月楼',pavilion,pavilionAnchor,'三重屋檐逐层收小，楼阁临水而立。与五孔桥、潭水和远处玉龙雪山共同构成黑龙潭的代表性景观。','平面位置参考OSM得月楼轮廓；楼高和屋檐比例按实拍估计。',1);
   addLabel('五孔桥',bridge,new THREE.Vector3(0,7.0,0),'五个石拱沿桥身展开，桥与长堤分隔相连的潭水。它与得月楼旁连接岸边的窄通道分别建模。','桥线位依据地图，五孔拱跨约42米为建模估计，非实测。',2);
   const outlet=new THREE.Object3D();outlet.position.copy(outflowRoute.points[0]);scene.add(outlet);addLabel('玉河 · 流向古城',outlet,new THREE.Vector3(0,9,0),'黑龙潭泉水汇潭后沿玉河流向丽江古城。入城水系分成东、中、西三河，再分出街巷水渠。流动与平静水面上的倒影可以同时存在。','连接线位参考公开地图；流动标记表示总体方向，不代表实测流速。',4);
   document.getElementById('info-close').onclick=()=>{document.getElementById('info-card').hidden=true;selectedLabel=null;};document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('info-close').click();});document.getElementById('info-look').onclick=()=>{if(selectedLabel){stopTour();goView(selectedLabel.station);}};
