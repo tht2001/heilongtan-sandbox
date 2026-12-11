@@ -7,6 +7,15 @@
 !/map-data.js
 !/README.md
 !/SOURCES.md
+!/教程_沙盘叙事短片与字幕.md
+!/examples/
+/examples/*
+!/examples/snowy-bridge-vigil/
+/examples/snowy-bridge-vigil/*
+!/examples/snowy-bridge-vigil/README.md
+!/examples/snowy-bridge-vigil/prepare.cjs
+!/examples/snowy-bridge-vigil/film.js
+!/examples/snowy-bridge-vigil/add-captions.cjs
 !/data/
 /data/*
 !/data/osm-20261211.xml
