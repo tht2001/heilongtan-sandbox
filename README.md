@@ -4,7 +4,13 @@
 
 在线演示：[https://heilongtan-sandbox.vercel.app/](https://heilongtan-sandbox.vercel.app/)。Vercel 项目已连接本仓库，生产分支为 `main`。
 
-## 功能
+## [楼桥漫游 2.1 · 桥上来人](https://heilongtan-sandbox.vercel.app/core-v21/)
+
+从「景点」进入「象山全景」，或点「主角」切换特写、全身和定格。五孔桥上有主角和四位行人，潭面有八只水鸟。可以切换晨光、夕照和月夜，沿桥行走或自动游览。
+
+本地服务启动后访问 [/core-v21/](http://127.0.0.1:5501/core-v21/)。此版本需要 WebGL，随站提供 [Three.js 和附加组件](core-v21/vendor/LICENSE.txt)，地图数据与全园版相同，详见[来源说明](SOURCES.md)。
+
+## 全园版功能
 
 - 旋转、缩放、平移与七个预设机位。
 - 自动游览、站点停留、暂停/继续、上一站/下一站。

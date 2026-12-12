@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,"><title>丽江黑龙潭 · 楼桥漫游 2.1</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<canvas id="lake" aria-label="黑龙潭三维实景模拟，拖动旋转，双指或滚轮缩放"></canvas>
+<div class="veil"></div>
+<header>
+<div class="brand">
+<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><path d="M6 41Q31 26 58 41M8 46h48M15 51h34M20 35v-7h24v7M24 25v-6h16v6M32 8v4m-13 4q13 1 13-5 1 6 13 5l-4 3H23zM14 25q10 0 17-5 9 5 19 5l-6 3H20zM26 35v-6m12 0v6"/></svg>
+<div>丽江黑龙潭<small>BLACK DRAGON POOL</small></div></div>
+<nav id="times" aria-label="时段"></nav>
+<div class="right"><button id="browse" aria-expanded="false" aria-controls="stops" title="景点漫游">景点</button><button id="mapBtn" aria-label="打开导览图" title="导览图"></button><button id="focus" aria-label="切换沉浸模式" title="沉浸模式"></button></div>
+</header>
+<aside id="stops" hidden><h2>景点漫游</h2></aside>
+<section id="mapBox" hidden><button id="close" aria-label="关闭地图">×</button><h2>楼桥导览图</h2><svg id="plan" viewBox="-50 -35 145 137" aria-label="核心景区地图"></svg><small>上北下南 · 选点前往</small></section>
+<section id="story"><div id="counter"></div><h1></h1><p></p></section>
+<footer><div id="hint">拖动旋转 · 滚轮缩放</div><div id="modes"></div></footer>
+<div id="shots" hidden><button>特写</button><button>全身</button><button id="freeze">定格</button></div>
+<div id="step" hidden><button data-d="-1" aria-label="后退">−</button>桥上行走<button data-d="1" aria-label="前进">＋</button></div>
+<a class="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
+<div id="wait">正在铺石、筑楼、理水…</div>
+<script>window.addEventListener("error",()=>{let w=document.querySelector("#wait");w.hidden=false;w.textContent="场景加载未完成，请刷新或换用支持 WebGL 的浏览器。"})</script>
+<script src="vendor/three.min.js"></script><script src="vendor/OrbitControls.js"></script><script src="vendor/Reflector.js"></script><script src="map-data.js"></script>
+<script src="world.js"></script><script src="hall.js"></script><script src="garden.js"></script><script src="portrait.js"></script><script src="cast.js"></script><script src="ridge.js"></script><script src="shore.js"></script><script src="lens.js"></script><script src="tour.js"></script>
+</body></html>

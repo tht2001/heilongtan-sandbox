@@ -19,3 +19,25 @@
 !/data/
 /data/*
 !/data/osm-20261211.xml
+
+# 楼桥漫游 2.1 仅发布页面依赖和第三方许可
+!/core-v21/
+/core-v21/*
+!/core-v21/vendor/
+/core-v21/vendor/*
+!/core-v21/index.html
+!/core-v21/style.css
+!/core-v21/map-data.js
+!/core-v21/world.js
+!/core-v21/hall.js
+!/core-v21/garden.js
+!/core-v21/portrait.js
+!/core-v21/cast.js
+!/core-v21/ridge.js
+!/core-v21/shore.js
+!/core-v21/lens.js
+!/core-v21/tour.js
+!/core-v21/vendor/three.min.js
+!/core-v21/vendor/OrbitControls.js
+!/core-v21/vendor/Reflector.js
+!/core-v21/vendor/LICENSE.txt
